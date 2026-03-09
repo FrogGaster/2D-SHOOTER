@@ -1,5 +1,6 @@
 """Game server - run first, then connect with clients."""
 
+import os
 import sys
 import logging
 
@@ -17,7 +18,8 @@ from network.server_net import ServerNet
 
 
 def main():
-    port = DEFAULT_PORT
+    port = int(os.environ.get("PORT", DEFAULT_PORT))
+    local_only = os.environ.get("LISTEN", "local").lower() != "public"
     map_name = "arena"
     args = sys.argv[1:]
     i = 0
@@ -58,10 +60,11 @@ def main():
     net.on_input = on_input
     net.on_disconnect = on_disconnect
 
-    net.start(local_only=True)
+    net.start(local_only=local_only)
     beacon = ServerBeacon(port, lambda: len(game.players))
     beacon.start()
-    print(f"Server listening on 127.0.0.1:{port} (local only)")
+    addr = "127.0.0.1" if local_only else "0.0.0.0"
+    print(f"Server listening on {addr}:{port}" + (" (local only)" if local_only else " (public)"))
     print("Damage logging: PROJECTILE_SPAWN, DAMAGE_HIT, KILL")
     print(f"Map: {map_name}")
     print("Waiting for 2 players...")
